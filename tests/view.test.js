@@ -1,7 +1,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { sortAssignments, groupAssignments, getPriority, isOverdue } = require('../public/js/assignment-view');
+const { sortAssignments, groupAssignments, getPriority, isOverdue, searchAssignments } = require('../public/js/assignment-view');
 const items = [
   { id: '1', title: 'Later', course: 'SSW 555', dueDate: '2027-01-01' },
   { id: '2', title: 'Earlier', course: ' ssw   555 ', dueDate: '2026-12-31' },
@@ -112,4 +112,96 @@ test('correctly identifies overdue assignments across calendar years', () => {
 
   assert.equal(isOverdue(assignment, '2027-01-01'), true);
   assert.equal(isOverdue(assignment, '2026-12-30'), false);
+});
+// US13: Search Assignments
+
+const searchItems = [
+    {
+        id: 'search-1',
+        title: 'Math Homework',
+        course: 'Calculus',
+        dueDate: '2026-12-05',
+        completed: false
+    },
+    {
+        id: 'search-2',
+        title: 'Agile Sprint Report',
+        course: 'SSW 555',
+        dueDate: '2026-12-03',
+        completed: false
+    },
+    {
+        id: 'search-3',
+        title: 'Programming Homework',
+        course: 'Computer Science',
+        dueDate: '2026-12-02',
+        completed: true
+    }
+];
+
+test('search finds an assignment by its full title', () => {
+    const results = searchAssignments(searchItems, 'Math Homework');
+
+    assert.deepEqual(results, [searchItems[0]]);
+});
+
+test('search supports partial title matches', () => {
+    const results = searchAssignments(searchItems, 'Homework');
+
+    assert.deepEqual(results, [
+        searchItems[0],
+        searchItems[2]
+    ]);
+});
+
+test('search is case-insensitive', () => {
+    const results = searchAssignments(searchItems, 'aGiLe');
+
+    assert.deepEqual(results, [searchItems[1]]);
+});
+
+test('search ignores leading and trailing whitespace', () => {
+    const results = searchAssignments(searchItems, '  Math  ');
+
+    assert.deepEqual(results, [searchItems[0]]);
+});
+
+test('empty search returns all assignments', () => {
+    const results = searchAssignments(searchItems, '');
+
+    assert.deepEqual(results, searchItems);
+});
+
+test('search returns no assignments when nothing matches', () => {
+    const results = searchAssignments(searchItems, 'Biology');
+
+    assert.deepEqual(results, []);
+});
+
+test('search does not modify the original assignments', () => {
+    const original = JSON.stringify(searchItems);
+
+    searchAssignments(searchItems, 'Homework');
+
+    assert.equal(JSON.stringify(searchItems), original);
+});
+
+test('search results can be sorted by due date', () => {
+    const results = searchAssignments(searchItems, 'Homework');
+    const sorted = sortAssignments(results, 'asc');
+
+    assert.deepEqual(sorted, [
+        searchItems[2],
+        searchItems[0]
+    ]);
+});
+
+test('search results can be grouped by course', () => {
+    const results = searchAssignments(searchItems, 'Homework');
+    const groups = groupAssignments(results);
+
+    assert.deepEqual(
+        groups.map(group => group.course),
+        ['Calculus', 'Computer Science']
+    );
 });

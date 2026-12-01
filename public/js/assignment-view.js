@@ -39,7 +39,21 @@ function isOverdue(assignment, today) {
 
   return !assignment.completed && assignment.dueDate < today;
 }
-const view = { courseName, sortAssignments, groupAssignments, getPriority, isOverdue };
-  if (typeof module !== 'undefined' && module.exports) module.exports = view;
+function searchAssignments(items, query = '') {
+    const normalizedQuery = query.trim().toLowerCase();
+
+    return items.filter(assignment =>
+        assignment.title.toLowerCase().includes(normalizedQuery)
+    );
+}
+const view = {
+    courseName,
+    sortAssignments,
+    groupAssignments,
+    getPriority,
+    isOverdue,
+    searchAssignments
+};
+if (typeof module !== 'undefined' && module.exports) module.exports = view;
   else root.AssignmentView = view;
 })(globalThis);

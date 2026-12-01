@@ -898,3 +898,56 @@ dialog::backdrop {
         max-width: 100%;
     }
 }
+
+.search-container {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+}
+
+.search-container label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #625e74;
+}
+
+.search-container input {
+    width: 100%;
+    max-width: 360px;
+    padding: 12px 14px;
+    border: 1px solid #e5e3ec;
+    border-radius: 10px;
+    background: #fff;
+    color: #363349;
+    font-size: 13px;
+}
+
+.search-container input::placeholder {
+    color: #a5a1b4;
+}
+
+.search-container input:focus {
+    border-color: #7863e9;
+}
+
+.no-search-results {
+    text-align: center;
+    padding: 40px 20px;
+}
+
+.no-search-results[hidden] {
+    display: none;
+}
+
+.no-search-results h3 {
+    font-size: 16px;
+    color: #49475e;
+    margin: 0 0 8px;
+}
+
+.no-search-results p {
+    font-size: 13px;
+    color: #9491a4;
+    margin: 0;
+}

@@ -1,6 +1,14 @@
 'use strict';
 const $ = id => document.getElementById(id);
-const state = { assignments: [], editingId: null, deletingId: null, toastTimer: null, grouped: true, sortDirection: 'asc' };
+const state = {
+    assignments: [],
+    editingId: null,
+    deletingId: null,
+    toastTimer: null,
+    grouped: true,
+    sortDirection: 'asc',
+    searchQuery: ''
+};
 const form = $('assignment-form');
 const dialog = $('assignment-dialog');
 const deleteDialog = $('delete-dialog');
@@ -57,17 +65,32 @@ function toast(message, undo) {
 function render() {
   const list = $('assignment-list'); list.replaceChildren();
   const items = state.assignments;
+  const filteredItems = AssignmentView.searchAssignments(
+    items,
+    state.searchQuery);
   $('total-count').textContent = items.length;
   $('todo-count').textContent = items.filter(a => !a.completed).length;
   $('done-count').textContent = items.filter(a => a.completed).length;
-  $('list-count').textContent = items.length;
+  $('list-count').textContent = filteredItems.length;
   $('empty-state').hidden = items.length !== 0;
+  $('no-search-results').hidden =
+    items.length === 0 || filteredItems.length !== 0;
   $('group-toggle').setAttribute('aria-pressed', String(state.grouped));
   $('sort-toggle').textContent = state.sortDirection === 'asc' ? 'Due date: Earliest first ↑' : 'Due date: Latest first ↓';
   $('view-summary').textContent = state.grouped ? 'Grouped by course; sorted by due date within each course.' : 'All assignments sorted by due date.';
   const courses = AssignmentView.groupAssignments(items, state.sortDirection);
   $('course-options').replaceChildren(...courses.map(group => { const option = element('option'); option.value = group.course; return option; }));
-  const groups = state.grouped ? courses : [{ assignments: AssignmentView.sortAssignments(items, state.sortDirection) }];
+  const groups = state.grouped
+    ? AssignmentView.groupAssignments(
+        filteredItems,
+        state.sortDirection
+    )
+    : [{
+        assignments: AssignmentView.sortAssignments(
+            filteredItems,
+            state.sortDirection
+        )
+    }];
   for (const group of groups) {
     const container = state.grouped ? element('section', 'course-group') : list;
     if (state.grouped) {
@@ -149,6 +172,10 @@ $('confirm-delete').addEventListener('click', async () => {
 for (const id of ['add-top', 'add-inline', 'add-empty']) $(id).addEventListener('click', () => openForm());
 for (const id of ['close-dialog', 'cancel-dialog']) $(id).addEventListener('click', () => dialog.close());
 $('cancel-delete').addEventListener('click', () => deleteDialog.close());
+$('assignment-search').addEventListener('input', event => {
+    state.searchQuery = event.target.value;
+    render();
+});
 $('group-toggle').addEventListener('click', () => { state.grouped = !state.grouped; render(); });
 $('sort-toggle').addEventListener('click', () => { state.sortDirection = state.sortDirection === 'asc' ? 'desc' : 'asc'; render(); });
 api().then(items => { state.assignments = items; render(); }).catch(error => { render(); toast(error.message); });
