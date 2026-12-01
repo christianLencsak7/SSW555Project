@@ -46,7 +46,9 @@ function createHandler({ dataFile = process.env.DATA_FILE || path.join(__dirname
           typeof item.id !== 'string' || !item.id || assignments.has(item.id) ||
           typeof item.completed !== 'boolean' || typeof item.createdAt !== 'string' ||
           typeof item.updatedAt !== 'string') throw new Error('Invalid saved assignment.');
-      assignments.set(item.id, item);
+      assignments.set(item.id, {
+        ...item,
+        priority: item.priority === undefined ? 'Medium' : item.priority});
     }
   } catch (error) {
     if (error.code !== 'ENOENT') throw new Error(`Cannot load assignments from ${dataFile}: ${error.message}`);

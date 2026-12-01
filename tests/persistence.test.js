@@ -90,3 +90,142 @@ test('failed saves return an error and leave memory and the previous file unchan
   assert.equal(fs.readFileSync(dataFile + '.backup', 'utf8'), original);
   assert.equal(fs.readdirSync(folder).some(name => name.endsWith('.tmp')), false);
 });
+test('older saved assignments default to Medium priority', async t => {
+  const folder = fs.mkdtempSync(
+    path.join(os.tmpdir(), 'ssw555-legacy-')
+  );
+  const dataFile = path.join(folder, 'assignments.json');
+
+  let running;
+
+  t.after(async () => {
+    if (running) await running.stop();
+    fs.rmSync(folder, { recursive: true, force: true });
+  });
+
+  const { priority, ...oldSample } = sample;
+
+  const oldAssignment = {
+    ...oldSample,
+    id: 'legacy-assignment',
+    completed: true,
+    createdAt: '2026-11-01T12:00:00.000Z',
+    updatedAt: '2026-11-01T12:00:00.000Z'
+  };
+
+  fs.writeFileSync(
+    dataFile,
+    JSON.stringify([oldAssignment])
+  );
+
+  running = await start(dataFile);
+
+  const saved = await request(running.base);
+
+  assert.equal(saved.status, 200);
+  assert.deepEqual(saved.body, [
+    { ...oldAssignment, priority: 'Medium' }
+  ]);
+
+  // Verify that the default priority is permanently saved.
+  const updated = await request(
+    running.base,
+    '/' + oldAssignment.id,
+    'PATCH',
+    { completed: false }
+  );
+
+  assert.equal(updated.status, 200);
+  assert.equal(updated.body.priority, 'Medium');
+
+  const persisted = JSON.parse(
+    fs.readFileSync(dataFile, 'utf8')
+  );
+
+  assert.deepEqual(persisted, [updated.body]);
+
+  // Restart the server and verify the saved assignment.
+  await running.stop();
+  running = await start(dataFile);
+
+  const reloaded = await request(running.base);
+
+  assert.equal(reloaded.status, 200);
+  assert.deepEqual(reloaded.body, [updated.body]);
+});
+test('all priority levels survive a server restart', async t => {
+  const folder = fs.mkdtempSync(
+    path.join(os.tmpdir(), 'ssw555-priority-')
+  );
+  const dataFile = path.join(folder, 'assignments.json');
+
+  let running;
+
+  t.after(async () => {
+    if (running) await running.stop();
+    fs.rmSync(folder, { recursive: true, force: true });
+  });
+
+  running = await start(dataFile);
+
+  const created = [];
+
+  for (const priority of ['Low', 'Medium', 'High']) {
+    const result = await request(running.base, '', 'POST', {
+      ...sample,
+      title: priority + ' priority assignment',
+      priority
+    });
+
+    assert.equal(result.status, 201);
+    created.push(result.body);
+  }
+
+  await running.stop();
+  running = await start(dataFile);
+
+  const saved = await request(running.base);
+
+  assert.equal(saved.status, 200);
+  assert.deepEqual(saved.body, created);
+});
+test('updated priority survives a server restart', async t => {
+  const folder = fs.mkdtempSync(
+    path.join(os.tmpdir(), 'ssw555-priority-edit-')
+  );
+  const dataFile = path.join(folder, 'assignments.json');
+
+  let running;
+
+  t.after(async () => {
+    if (running) await running.stop();
+    fs.rmSync(folder, { recursive: true, force: true });
+  });
+
+  running = await start(dataFile);
+
+  const created = await request(running.base, '', 'POST', {
+    ...sample,
+    priority: 'Low'
+  });
+
+  assert.equal(created.status, 201);
+
+  const updated = await request(
+    running.base,
+    '/' + created.body.id,
+    'PUT',
+    { ...sample, priority: 'High' }
+  );
+
+  assert.equal(updated.status, 200);
+  assert.equal(updated.body.priority, 'High');
+
+  await running.stop();
+  running = await start(dataFile);
+
+  const saved = await request(running.base);
+
+  assert.equal(saved.status, 200);
+  assert.deepEqual(saved.body, [updated.body]);
+});
