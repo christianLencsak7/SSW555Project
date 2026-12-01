@@ -21,3 +21,65 @@ test('PATCH completes and uncompletes assignment', async () => { const all = awa
 test('PATCH rejects invalid status', async () => { const all = await request('/api/assignments'); const r = await request('/api/assignments/' + all.body[0].id, 'PATCH', { completed: 'yes' }); assert.equal(r.status, 400); });
 test('DELETE removes an assignment', async () => { const all = await request('/api/assignments'); const id = all.body[0].id; const r = await request('/api/assignments/' + id, 'DELETE'); assert.equal(r.status, 200); assert.deepEqual((await request('/api/assignments')).body, []); assert.equal((await request('/api/assignments/' + id, 'DELETE')).status, 404); });
 test('GET serves application HTML', async () => { const r = await fetch(base + '/'); assert.equal(r.status, 200); assert.match(await r.text(), /Assignment Tracker/); });
+test('POST accepts all valid priority levels', async () => {
+    for (const priority of ['Low', 'Medium', 'High']) {
+        const r = await request('/api/assignments', 'POST', {
+            ...sample,
+            priority
+        });
+
+        assert.equal(r.status, 201);
+        assert.equal(r.body.priority, priority);
+
+        await request('/api/assignments/' + r.body.id, 'DELETE');
+    }
+});
+test('POST defaults priority to Medium when omitted', async () => {
+    const { priority, ...assignment } = sample;
+
+    const r = await request('/api/assignments', 'POST', assignment);
+
+    assert.equal(r.status, 201);
+    assert.equal(r.body.priority, 'Medium');
+
+    await request('/api/assignments/' + r.body.id, 'DELETE');
+});
+test('POST rejects invalid priority levels', async () => {
+    for (const priority of ['Urgent', '', false, 0, null]) {
+        const r = await request('/api/assignments', 'POST', {
+            ...sample,
+            priority
+        });
+
+        if (r.status === 201) {
+            await request('/api/assignments/' + r.body.id, 'DELETE');
+        }
+
+        assert.equal(r.status, 400);
+    }
+});
+test('PUT updates an assignment priority', async () => {
+    const created = await request('/api/assignments', 'POST', {
+        ...sample,
+        priority: 'Low'
+    });
+
+    assert.equal(created.status, 201);
+
+    const id = created.body.id;
+
+    const updated = await request('/api/assignments/' + id, 'PUT', {
+        ...sample,
+        priority: 'High'
+    });
+
+    assert.equal(updated.status, 200);
+    assert.equal(updated.body.priority, 'High');
+
+    const list = await request('/api/assignments');
+    const assignment = list.body.find(item => item.id === id);
+
+    assert.equal(assignment.priority, 'High');
+
+    await request('/api/assignments/' + id, 'DELETE');
+});

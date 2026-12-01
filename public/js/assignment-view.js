@@ -21,7 +21,12 @@
     return [...groups.values()].sort((a, b) => a.course.localeCompare(b.course))
       .map(group => ({ ...group, assignments: sortAssignments(group.assignments, direction) }));
   }
-  const view = { courseName, sortAssignments, groupAssignments };
+  function getPriority(assignment) {
+    return ['High', 'Medium', 'Low'].includes(assignment.priority)
+        ? assignment.priority
+        : 'Medium';
+}
+const view = { courseName, sortAssignments, groupAssignments, getPriority };
   if (typeof module !== 'undefined' && module.exports) module.exports = view;
   else root.AssignmentView = view;
 })(globalThis);

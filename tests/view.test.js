@@ -1,7 +1,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { sortAssignments, groupAssignments } = require('../public/js/assignment-view');
+const { sortAssignments, groupAssignments, getPriority } = require('../public/js/assignment-view');
 const items = [
   { id: '1', title: 'Later', course: 'SSW 555', dueDate: '2027-01-01' },
   { id: '2', title: 'Earlier', course: ' ssw   555 ', dueDate: '2026-12-31' },
@@ -28,4 +28,19 @@ test('equal due dates use a stable title/id order', () => {
   const same = items.map(a => ({ ...a, dueDate: '2026-11-01' }));
   assert.deepEqual(sortAssignments(same).map(a => a.id), ['2', '1', '3']);
   assert.deepEqual(sortAssignments(same, 'desc').map(a => a.id), ['2', '1', '3']);
+});
+test('returns the correct priority for valid priority levels', () => {
+    assert.equal(getPriority({ priority: 'High' }), 'High');
+    assert.equal(getPriority({ priority: 'Medium' }), 'Medium');
+    assert.equal(getPriority({ priority: 'Low' }), 'Low');
+});
+
+test('defaults missing assignment priority to Medium', () => {
+    assert.equal(getPriority({}), 'Medium');
+});
+
+test('defaults invalid assignment priority to Medium', () => {
+    assert.equal(getPriority({ priority: 'Urgent' }), 'Medium');
+    assert.equal(getPriority({ priority: '' }), 'Medium');
+    assert.equal(getPriority({ priority: null }), 'Medium');
 });

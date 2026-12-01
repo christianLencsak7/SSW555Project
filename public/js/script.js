@@ -83,7 +83,9 @@ function render() {
     if (a.description) details.append(element('div', 'assignment-description', a.description));
     const due = element('div', 'date-cell' + (isOverdue(a) ? ' overdue' : ''), formattedDate(a.dueDate));
     if (isOverdue(a)) due.append(element('span', 'overdue-label', '● Overdue'));
-    const priorityCell = element('div'); priorityCell.append(element('span', 'badge ' + a.priority, a.priority));
+    const priority = AssignmentView.getPriority(a);
+    const priorityCell = element('div');
+    priorityCell.append(element('span', 'badge ' + priority, priority));
     const statusCell = element('div'); const label = element('label', 'status-label');
     const check = element('input'); check.type = 'checkbox'; check.checked = a.completed; check.setAttribute('aria-label', 'Mark ' + a.title + ' as ' + (a.completed ? 'incomplete' : 'completed'));
     check.addEventListener('change', async () => {
@@ -110,7 +112,12 @@ function openForm(a = null) {
   state.editingId = a?.id || null; form.reset(); $('form-error').hidden = true;
   $('dialog-title').textContent = a ? 'Edit assignment' : 'New assignment';
   $('save-button').textContent = a ? 'Save changes' : 'Create assignment';
-  if (a) for (const key of ['title', 'course', 'dueDate', 'priority', 'description']) form.elements[key].value = a[key];
+  if (a) {
+    for (const key of ['title', 'course', 'dueDate', 'description']) {
+        form.elements[key].value = a[key];
+    }
+    form.elements.priority.value = AssignmentView.getPriority(a);
+  }
   dialog.showModal(); $('title').focus();
 }
 function openDelete(a) { state.deletingId = a.id; $('delete-message').textContent = `“${a.title}” will be permanently deleted. This action cannot be undone.`; deleteDialog.showModal(); }

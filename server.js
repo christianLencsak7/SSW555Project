@@ -17,7 +17,9 @@ function validate(body) {
   const course = typeof body.course === 'string' ? body.course.trim() : '';
   const description = typeof body.description === 'string' ? body.description.trim() : '';
   const dueDate = body.dueDate;
-  const priority = body.priority || 'Medium';
+  const priority = body.priority === undefined
+    ? 'Medium'
+    : body.priority;
   if (!title || title.length > 120) return { error: 'Title is required (maximum 120 characters).' };
   if (!course || course.length > 80) return { error: 'Course is required (maximum 80 characters).' };
   if (description.length > 1000) return { error: 'Description must be 1,000 characters or fewer.' };
