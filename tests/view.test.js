@@ -1,7 +1,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { sortAssignments, groupAssignments, getPriority } = require('../public/js/assignment-view');
+const { sortAssignments, groupAssignments, getPriority, isOverdue } = require('../public/js/assignment-view');
 const items = [
   { id: '1', title: 'Later', course: 'SSW 555', dueDate: '2027-01-01' },
   { id: '2', title: 'Earlier', course: ' ssw   555 ', dueDate: '2026-12-31' },
@@ -43,4 +43,73 @@ test('defaults invalid assignment priority to Medium', () => {
     assert.equal(getPriority({ priority: 'Urgent' }), 'Medium');
     assert.equal(getPriority({ priority: '' }), 'Medium');
     assert.equal(getPriority({ priority: null }), 'Medium');
+});
+test('incomplete assignments with past due dates are overdue', () => {
+  const assignment = {
+    dueDate: '2026-11-29',
+    completed: false
+  };
+
+  assert.equal(isOverdue(assignment, '2026-11-30'), true);
+});
+test('assignments due today are not overdue', () => {
+  const assignment = {
+    dueDate: '2026-11-30',
+    completed: false
+  };
+
+  assert.equal(isOverdue(assignment, '2026-11-30'), false);
+});
+test('assignments with future due dates are not overdue', () => {
+  const assignment = {
+    dueDate: '2026-12-01',
+    completed: false
+  };
+
+  assert.equal(isOverdue(assignment, '2026-11-30'), false);
+});
+test('completed assignments are not overdue', () => {
+  const assignment = {
+    dueDate: '2026-11-29',
+    completed: true
+  };
+
+  assert.equal(isOverdue(assignment, '2026-11-30'), false);
+});
+test('overdue status changes when an assignment is completed or uncompleted', () => {
+  const assignment = {
+    dueDate: '2026-11-29',
+    completed: false
+  };
+
+  assert.equal(isOverdue(assignment, '2026-11-30'), true);
+
+  assignment.completed = true;
+
+  assert.equal(isOverdue(assignment, '2026-11-30'), false);
+
+  assignment.completed = false;
+
+  assert.equal(isOverdue(assignment, '2026-11-30'), true);
+});
+test('overdue status changes when the due date is edited', () => {
+  const assignment = {
+    dueDate: '2026-11-29',
+    completed: false
+  };
+
+  assert.equal(isOverdue(assignment, '2026-11-30'), true);
+
+  assignment.dueDate = '2026-12-05';
+
+  assert.equal(isOverdue(assignment, '2026-11-30'), false);
+});
+test('correctly identifies overdue assignments across calendar years', () => {
+  const assignment = {
+    dueDate: '2026-12-31',
+    completed: false
+  };
+
+  assert.equal(isOverdue(assignment, '2027-01-01'), true);
+  assert.equal(isOverdue(assignment, '2026-12-30'), false);
 });

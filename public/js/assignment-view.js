@@ -26,7 +26,20 @@
         ? assignment.priority
         : 'Medium';
 }
-const view = { courseName, sortAssignments, groupAssignments, getPriority };
+function isOverdue(assignment, today) {
+  if (today === undefined) {
+    const now = new Date();
+
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+
+    today = `${year}-${month}-${day}`;
+  }
+
+  return !assignment.completed && assignment.dueDate < today;
+}
+const view = { courseName, sortAssignments, groupAssignments, getPriority, isOverdue };
   if (typeof module !== 'undefined' && module.exports) module.exports = view;
   else root.AssignmentView = view;
 })(globalThis);

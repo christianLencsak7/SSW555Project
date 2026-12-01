@@ -49,7 +49,6 @@ function element(tag, className, text) {
   return el;
 }
 function formattedDate(value) { return new Date(value + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); }
-function isOverdue(a) { const today = new Date(); const local = [today.getFullYear(), String(today.getMonth()+1).padStart(2,'0'), String(today.getDate()).padStart(2,'0')].join('-'); return !a.completed && a.dueDate < local; }
 function toast(message, undo) {
   const t = $('toast'); clearTimeout(state.toastTimer); t.replaceChildren(document.createTextNode(message));
   if (undo) { const b = element('button', '', 'Undo'); b.type = 'button'; b.addEventListener('click', () => { t.hidden = true; undo(); }); t.append(b); }
@@ -81,8 +80,13 @@ function render() {
     const details = element('div');
     details.append(element('div', 'assignment-title', a.title), element('div', 'assignment-course', a.course));
     if (a.description) details.append(element('div', 'assignment-description', a.description));
-    const due = element('div', 'date-cell' + (isOverdue(a) ? ' overdue' : ''), formattedDate(a.dueDate));
-    if (isOverdue(a)) due.append(element('span', 'overdue-label', '● Overdue'));
+    const overdue = AssignmentView.isOverdue(a);
+    const due = element(
+      'div',
+      'date-cell' + (overdue ? ' overdue' : ''),
+      formattedDate(a.dueDate));
+    if (overdue) {
+      due.append(element('span', 'overdue-label', '● Overdue'));}    
     const priority = AssignmentView.getPriority(a);
     const priorityCell = element('div');
     priorityCell.append(element('span', 'badge ' + priority, priority));
