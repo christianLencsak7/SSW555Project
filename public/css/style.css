@@ -953,6 +953,63 @@ dialog::backdrop {
 }
 
 /* Productivity dashboard: uses the existing card, type, and priority styles. */
+.completion-card {
+    margin-top: 19px;
+    padding: 22px 24px;
+    border: 1px solid #e6e0f5;
+    border-radius: 16px;
+    background: #f7f5ff;
+}
+
+.completion-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.completion-heading h2 {
+    margin: 0;
+    font: 700 16px Manrope,system-ui;
+}
+
+.completion-heading strong {
+    color: #654bc9;
+    font: 800 24px Manrope,system-ui;
+}
+
+#completion-progress {
+    display: block;
+    appearance: none;
+    width: 100%;
+    height: 12px;
+    margin: 14px 0 10px;
+    border: 0;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #e6e0f5;
+    accent-color: #7863e9;
+}
+
+#completion-progress::-webkit-progress-bar {
+    background: #e6e0f5;
+    border-radius: 8px;
+}
+
+#completion-progress::-webkit-progress-value {
+    background: #7863e9;
+    border-radius: 8px;
+}
+
+#completion-progress::-moz-progress-bar {
+    background: #7863e9;
+    border-radius: 8px;
+}
+
+.completion-card .dashboard-caption {
+    margin-bottom: 0;
+}
+
 .deadline-dashboard {
     display: grid;
     gap: 19px;

@@ -212,6 +212,26 @@ const deadline = (id, dueDate, completed = false) => ({
   id, title: id, dueDate, completed, course: 'SSW 555', priority: 'High'
 });
 
+// US14: Overall completion statistics.
+test('completion statistics return zero counts and zero percent for no assignments', () => {
+  assert.deepEqual(view.getCompletionStats([]), { total: 0, incomplete: 0, completed: 0, percentage: 0 });
+});
+
+test('completion statistics cover none, partial and full completion with rounded percentages', () => {
+  const assignments = [deadline('a', '2026-12-28'), deadline('b', '2026-12-29'), deadline('c', '2026-12-30')];
+  assert.deepEqual(view.getCompletionStats(assignments), { total: 3, incomplete: 3, completed: 0, percentage: 0 });
+  assignments[0].completed = true;
+  const before = JSON.stringify(assignments);
+  assert.deepEqual(view.getCompletionStats(assignments), { total: 3, incomplete: 2, completed: 1, percentage: 33 });
+  assert.equal(JSON.stringify(assignments), before);
+  assignments[1].completed = true;
+  assert.equal(view.getCompletionStats(assignments).percentage, 67);
+  assignments[2].completed = true;
+  assert.deepEqual(view.getCompletionStats(assignments), { total: 3, incomplete: 0, completed: 3, percentage: 100 });
+  assignments[0].completed = false;
+  assert.equal(view.getCompletionStats(assignments).percentage, 67);
+});
+
 test('upcoming deadlines include today and day seven, exclude overdue, day eight, and completed', () => {
   const assignments = [
     deadline('last', '2027-01-04'), deadline('overdue', '2026-12-27'),

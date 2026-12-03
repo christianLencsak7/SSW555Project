@@ -46,6 +46,12 @@ function dueWithin(items, days, today) {
 function getUpcomingAssignments(items, today = localDate()) {
   return dueWithin(items, 7, today);
 }
+function getCompletionStats(items) {
+  const total = items.length;
+  const completed = items.filter(assignment => assignment.completed).length;
+  return { total, completed, incomplete: total - completed,
+    percentage: total === 0 ? 0 : Math.round(completed / total * 100) };
+}
 function isOverdue(assignment, today = localDate()) {
   return !assignment.completed && assignment.dueDate < today;
 }
@@ -65,7 +71,8 @@ const view = {
     searchAssignments,
     localDate,
     daysUntil,
-    getUpcomingAssignments
+    getUpcomingAssignments,
+    getCompletionStats
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = view;
   else root.AssignmentView = view;

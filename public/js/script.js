@@ -87,9 +87,16 @@ function render() {
   const filteredItems = AssignmentView.searchAssignments(
     items,
     state.searchQuery);
-  $('total-count').textContent = items.length;
-  $('todo-count').textContent = items.filter(a => !a.completed).length;
-  $('done-count').textContent = items.filter(a => a.completed).length;
+  const stats = AssignmentView.getCompletionStats(items);
+  $('total-count').textContent = stats.total;
+  $('todo-count').textContent = stats.incomplete;
+  $('done-count').textContent = stats.completed;
+  $('completion-percentage').textContent = stats.percentage + '%';
+  $('completion-progress').value = stats.percentage;
+  $('completion-progress').textContent = stats.percentage + '%';
+  $('completion-summary').textContent = stats.total === 0
+    ? 'Add your first assignment to start tracking your progress.'
+    : `${stats.completed} of ${stats.total} assignments completed across your workspace.`;
   $('list-count').textContent = filteredItems.length;
   $('empty-state').hidden = items.length !== 0;
   $('no-search-results').hidden =

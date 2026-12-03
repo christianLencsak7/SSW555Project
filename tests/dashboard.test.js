@@ -5,6 +5,64 @@ const { browser, descendants, byLabel } = require('./helpers/browser');
 const sample = { title: 'Sprint report', course: 'SSW 555', dueDate: '2026-12-28',
   priority: 'High', description: 'Demo notes' };
 
+test('US14 statistics and accessible progress update after creation, completion, undo and deletion', async () => {
+  const app = await browser();
+  const progress = app.get('completion-progress');
+  assert.equal(progress.tagName, 'progress');
+  assert.equal(progress.attributes['aria-labelledby'], 'completion-label');
+  assert.equal(progress.attributes.max, '100');
+  function check(total, done, percent) {
+    assert.equal(app.get('total-count').textContent, String(total));
+    assert.equal(app.get('done-count').textContent, String(done));
+    assert.equal(app.get('todo-count').textContent, String(total - done));
+    assert.equal(app.get('completion-percentage').textContent, percent + '%');
+    assert.equal(progress.value, percent);
+  }
+  check(0, 0, 0);
+  await app.submit(sample);
+  check(1, 0, 0);
+  const assignments = app.get('assignment-list');
+  const checkbox = byLabel(assignments, 'Mark Sprint report as completed');
+  checkbox.checked = true;
+  await checkbox.fire('change');
+  check(1, 1, 100);
+  await app.get('add-top').fire('click');
+  await app.submit({ ...sample, title: 'Other report' });
+  check(2, 1, 50);
+  await byLabel(assignments, 'Edit Other report').fire('click');
+  await app.submit({ title: 'Edited report' });
+  check(2, 1, 50);
+  const completed = byLabel(assignments, 'Mark Sprint report as incomplete');
+  completed.checked = false;
+  await completed.fire('change');
+  check(2, 0, 0);
+  await app.get('toast').children.find(node => node.tagName === 'button').fire('click');
+  await new Promise(resolve => setImmediate(resolve));
+  check(2, 1, 50);
+  await byLabel(assignments, 'Delete Edited report').fire('click');
+  await app.get('confirm-delete').fire('click');
+  check(1, 1, 100);
+  await byLabel(assignments, 'Delete Sprint report').fire('click');
+  await app.get('confirm-delete').fire('click');
+  check(0, 0, 0);
+});
+
+test('US14 completion percentage and counts ignore active title search', async () => {
+  const app = await browser([
+    { ...sample, id: 'done', title: 'Finished', completed: true },
+    { ...sample, id: 'todo', title: 'Pending', completed: false }
+  ]);
+  for (const query of ['Finished', 'Pending', 'No match']) {
+    app.get('assignment-search').value = query;
+    await app.get('assignment-search').fire('input');
+    assert.equal(app.get('total-count').textContent, '2');
+    assert.equal(app.get('done-count').textContent, '1');
+    assert.equal(app.get('todo-count').textContent, '1');
+    assert.equal(app.get('completion-percentage').textContent, '50%');
+    assert.equal(app.get('completion-progress').value, 50);
+  }
+});
+
 test('US11 upcoming dashboard renders fields and updates after create, edit, complete, undo and delete', async () => {
   const app = await browser();
   const list = app.get('upcoming-list');
