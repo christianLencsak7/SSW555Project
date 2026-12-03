@@ -142,6 +142,21 @@
                             <p id="upcoming-empty" class="dashboard-empty" hidden>No upcoming deadlines. You're all caught up for the next seven days!</p>
                         </div>
                     </section>
+                    <section class="dashboard-card" aria-labelledby="reminder-title">
+                        <div class="section-heading">
+                            <div>
+                                <div class="eyebrow">A FRIENDLY NUDGE</div>
+                                <h2 id="reminder-title">Deadline reminders
+                                    <span class="count-badge" id="reminder-count">0</span>
+                                </h2>
+                            </div>
+                        </div>
+                        <p class="dashboard-caption">Incomplete assignments due today or in the next three days.</p>
+                        <div aria-live="polite">
+                            <ul id="reminder-list" class="deadline-list" aria-label="Deadline notifications"></ul>
+                            <p id="reminder-empty" class="dashboard-empty" hidden>No reminders right now. Nothing is due in the next three days.</p>
+                        </div>
+                    </section>
                 </div>
 
                 <!-- Assignments Section -->

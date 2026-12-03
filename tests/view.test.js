@@ -232,6 +232,55 @@ test('completion statistics cover none, partial and full completion with rounded
   assert.equal(view.getCompletionStats(assignments).percentage, 67);
 });
 
+// US15: Today through three days ahead, inclusive.
+test('deadline reminders sort and distinguish today, tomorrow, two days and three days', () => {
+  const assignments = [
+    deadline('three', '2027-01-02'), deadline('tomorrow', '2026-12-31'),
+    deadline('two', '2027-01-01'), deadline('today', '2026-12-30'),
+    deadline('overdue', '2026-12-29'), deadline('outside', '2027-01-03'),
+    deadline('completed', '2026-12-30', true)
+  ];
+  const before = JSON.stringify(assignments);
+  const reminders = view.getDeadlineReminders(assignments, '2026-12-30');
+  assert.deepEqual(reminders.map(r => [r.assignment.id, r.daysRemaining, r.label]), [
+    ['today', 0, 'Due today'], ['tomorrow', 1, 'Due tomorrow'],
+    ['two', 2, 'Due in 2 days'], ['three', 3, 'Due in 3 days']
+  ]);
+  assert.equal(JSON.stringify(assignments), before);
+});
+
+test('deadline reminders handle empty, completed and overdue lists', () => {
+  assert.deepEqual(view.getDeadlineReminders([], '2026-12-30'), []);
+  assert.deepEqual(view.getDeadlineReminders([
+    deadline('done', '2026-12-30', true), deadline('late', '2026-12-29')
+  ], '2026-12-30'), []);
+});
+
+test('deadline reminders follow date edits and completion changes', () => {
+  const assignment = deadline('edit', '2026-12-31');
+  assert.equal(view.getDeadlineReminders([assignment], '2026-12-30')[0].label, 'Due tomorrow');
+  assignment.completed = true;
+  assert.deepEqual(view.getDeadlineReminders([assignment], '2026-12-30'), []);
+  assignment.completed = false;
+  assignment.dueDate = '2027-01-02';
+  assert.equal(view.getDeadlineReminders([assignment], '2026-12-30')[0].label, 'Due in 3 days');
+  assignment.dueDate = '2027-01-03';
+  assert.deepEqual(view.getDeadlineReminders([assignment], '2026-12-30'), []);
+});
+
+test('reminder boundaries cross month ends, leap days and daylight saving dates', () => {
+  for (const [today, last, outside] of [
+    ['2028-02-28', '2028-03-02', '2028-03-03'],
+    ['2027-02-28', '2027-03-03', '2027-03-04'],
+    ['2026-03-07', '2026-03-10', '2026-03-11'],
+    ['2026-10-31', '2026-11-03', '2026-11-04']
+  ]) {
+    const reminders = view.getDeadlineReminders([deadline('last', last), deadline('outside', outside)], today);
+    assert.deepEqual(reminders.map(r => r.assignment.id), ['last']);
+    assert.equal(reminders[0].daysRemaining, 3);
+  }
+});
+
 test('upcoming deadlines include today and day seven, exclude overdue, day eight, and completed', () => {
   const assignments = [
     deadline('last', '2027-01-04'), deadline('overdue', '2026-12-27'),

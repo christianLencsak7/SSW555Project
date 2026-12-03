@@ -1073,6 +1073,21 @@ dialog::backdrop {
     flex-shrink: 0;
 }
 
+.reminder-label {
+    flex-basis: 100%;
+    color: #65528f;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.reminder-label.due-today {
+    color: #a73b4d;
+}
+
+@media (min-width:1200px) {
+    .deadline-dashboard { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+
 @media (max-width:470px) {
     .dashboard-card { padding: 18px; }
     .deadline-details { flex-basis: 100%; }

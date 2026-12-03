@@ -52,6 +52,14 @@ function getCompletionStats(items) {
   return { total, completed, incomplete: total - completed,
     percentage: total === 0 ? 0 : Math.round(completed / total * 100) };
 }
+function getDeadlineReminders(items, today = localDate()) {
+  return dueWithin(items, 3, today).map(assignment => {
+    const daysRemaining = daysUntil(assignment.dueDate, today);
+    const label = daysRemaining === 0 ? 'Due today'
+      : daysRemaining === 1 ? 'Due tomorrow' : `Due in ${daysRemaining} days`;
+    return { assignment, daysRemaining, label };
+  });
+}
 function isOverdue(assignment, today = localDate()) {
   return !assignment.completed && assignment.dueDate < today;
 }
@@ -72,7 +80,8 @@ const view = {
     localDate,
     daysUntil,
     getUpcomingAssignments,
-    getCompletionStats
+    getCompletionStats,
+    getDeadlineReminders
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = view;
   else root.AssignmentView = view;

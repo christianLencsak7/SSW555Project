@@ -5,6 +5,56 @@ const { browser, descendants, byLabel } = require('./helpers/browser');
 const sample = { title: 'Sprint report', course: 'SSW 555', dueDate: '2026-12-28',
   priority: 'High', description: 'Demo notes' };
 
+test('US15 reminder notifications update after create, edit, complete, undo and delete', async () => {
+  const app = await browser();
+  const list = app.get('reminder-list');
+  assert.equal(app.get('reminder-empty').hidden, false);
+  await app.submit(sample);
+  assert.equal(list.children.length, 1);
+  assert.ok(list.textContent.includes('Due today'));
+  assert.ok(list.textContent.includes('Sprint report'));
+  assert.equal(app.get('reminder-empty').hidden, true);
+  const assignments = app.get('assignment-list');
+  await byLabel(assignments, 'Edit Sprint report').fire('click');
+  await app.submit({ dueDate: '2026-12-31' });
+  assert.ok(list.textContent.includes('Due in 3 days'));
+  await byLabel(assignments, 'Edit Sprint report').fire('click');
+  await app.submit({ dueDate: '2027-01-01' });
+  assert.equal(list.children.length, 0);
+  assert.equal(app.get('reminder-empty').hidden, false);
+  await byLabel(assignments, 'Edit Sprint report').fire('click');
+  await app.submit({ dueDate: '2026-12-28' });
+  const check = byLabel(assignments, 'Mark Sprint report as completed');
+  check.checked = true;
+  await check.fire('change');
+  assert.equal(list.children.length, 0);
+  await app.get('toast').children.find(node => node.tagName === 'button').fire('click');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(list.children.length, 1);
+  await byLabel(assignments, 'Delete Sprint report').fire('click');
+  await app.get('confirm-delete').fire('click');
+  assert.equal(list.children.length, 0);
+  assert.equal(app.get('reminder-empty').hidden, false);
+});
+
+test('US15 reminders render all urgency labels and ignore search while excluding completed and overdue', async () => {
+  const app = await browser([
+    ...['2026-12-31', '2026-12-30', '2026-12-29', '2026-12-28'].map((dueDate, id) =>
+      ({ ...sample, dueDate, id: String(id) })),
+    { ...sample, id: 'outside', dueDate: '2027-01-01' },
+    { ...sample, id: 'past', dueDate: '2026-12-27' },
+    { ...sample, id: 'done', completed: true }
+  ]);
+  app.get('assignment-search').value = 'No match';
+  await app.get('assignment-search').fire('input');
+  const list = app.get('reminder-list');
+  assert.equal(list.children.length, 4);
+  assert.equal(app.get('reminder-count').textContent, '4');
+  assert.deepEqual(list.children.map(row => descendants(row).find(node =>
+    node.className.includes('reminder-label')).textContent),
+  ['Due today', 'Due tomorrow', 'Due in 2 days', 'Due in 3 days']);
+});
+
 test('US14 statistics and accessible progress update after creation, completion, undo and deletion', async () => {
   const app = await browser();
   const progress = app.get('completion-progress');

@@ -79,11 +79,22 @@ function renderUpcoming(items, today) {
   $('upcoming-empty').hidden = upcoming.length !== 0;
   $('upcoming-count').textContent = upcoming.length;
 }
+function renderReminders(items, today) {
+  const reminders = AssignmentView.getDeadlineReminders(items, today);
+  $('reminder-list').replaceChildren(...reminders.map(reminder => {
+    const row = deadlineRow(reminder.assignment);
+    row.append(element('span', 'reminder-label' + (reminder.daysRemaining === 0 ? ' due-today' : ''), reminder.label));
+    return row;
+  }));
+  $('reminder-empty').hidden = reminders.length !== 0;
+  $('reminder-count').textContent = reminders.length;
+}
 function render() {
   const list = $('assignment-list'); list.replaceChildren();
   const items = state.assignments;
   const today = AssignmentView.localDate();
   renderUpcoming(items, today);
+  renderReminders(items, today);
   const filteredItems = AssignmentView.searchAssignments(
     items,
     state.searchQuery);
