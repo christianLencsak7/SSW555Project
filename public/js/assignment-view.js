@@ -21,7 +21,39 @@
     return [...groups.values()].sort((a, b) => a.course.localeCompare(b.course))
       .map(group => ({ ...group, assignments: sortAssignments(group.assignments, direction) }));
   }
-  const view = { courseName, sortAssignments, groupAssignments };
-  if (typeof module !== 'undefined' && module.exports) module.exports = view;
+  function getPriority(assignment) {
+    return ['High', 'Medium', 'Low'].includes(assignment.priority)
+        ? assignment.priority
+        : 'Medium';
+}
+function isOverdue(assignment, today) {
+  if (today === undefined) {
+    const now = new Date();
+
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+
+    today = `${year}-${month}-${day}`;
+  }
+
+  return !assignment.completed && assignment.dueDate < today;
+}
+function searchAssignments(items, query = '') {
+    const normalizedQuery = query.trim().toLowerCase();
+
+    return items.filter(assignment =>
+        assignment.title.toLowerCase().includes(normalizedQuery)
+    );
+}
+const view = {
+    courseName,
+    sortAssignments,
+    groupAssignments,
+    getPriority,
+    isOverdue,
+    searchAssignments
+};
+if (typeof module !== 'undefined' && module.exports) module.exports = view;
   else root.AssignmentView = view;
 })(globalThis);
