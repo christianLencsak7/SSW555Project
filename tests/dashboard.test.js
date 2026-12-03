@@ -5,6 +5,26 @@ const { browser, descendants, byLabel } = require('./helpers/browser');
 const sample = { title: 'Sprint report', course: 'SSW 555', dueDate: '2026-12-28',
   priority: 'High', description: 'Demo notes' };
 
+test('static preview can create and update assignments when randomUUID is unavailable', async () => {
+  const { webcrypto } = require('node:crypto');
+  const app = await browser([], {
+    crypto: { getRandomValues: bytes => webcrypto.getRandomValues(bytes) }
+  });
+  await app.submit(sample);
+  assert.equal(app.get('form-error').hidden, true, app.get('form-error').textContent);
+  await app.get('add-top').fire('click');
+  await app.submit({ ...sample, title: 'Second report' });
+  const saved = app.saved();
+  assert.equal(saved.length, 2);
+  assert.notEqual(saved[0].id, saved[1].id);
+  for (const assignment of saved) assert.match(assignment.id, /^[a-f0-9]{32}$/);
+  const check = byLabel(app.get('assignment-list'), 'Mark Sprint report as completed');
+  check.checked = true;
+  await check.fire('change');
+  assert.equal(app.saved().find(a => a.title === 'Sprint report').completed, true);
+  assert.equal(app.saved().find(a => a.title === 'Second report').completed, false);
+});
+
 test('US15 reminder notifications update after create, edit, complete, undo and delete', async () => {
   const app = await browser();
   const list = app.get('reminder-list');

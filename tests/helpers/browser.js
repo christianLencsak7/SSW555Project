@@ -29,7 +29,7 @@ class Element {
   reset() { for (const field of Object.values(this.elements)) field.value = ''; }
 }
 
-async function browser(assignments = []) {
+async function browser(assignments = [], options = {}) {
   const publicDir = path.join(__dirname, '../../public');
   const html = fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8');
   const nodes = new Map();
@@ -55,7 +55,7 @@ async function browser(assignments = []) {
       createTextNode: text => { const node = new Element('#text'); node.textContent = text; return node; } },
     location: { protocol: 'file:', port: '' },
     localStorage: { getItem: () => saved, setItem: (key, value) => { saved = value; } },
-    crypto: { randomUUID: () => 'created-' + (++sequence) },
+    crypto: options.crypto || { randomUUID: () => 'created-' + (++sequence) },
     FormData: class { constructor(form) { this.form = form; }
       entries() { return Object.entries(this.form.elements).map(([key, field]) => [key, field.value]); } },
     Date: class extends Date {

@@ -16,6 +16,12 @@ const deleteDialog = $('delete-dialog');
 // Live Server is a static preview. Use browser storage there; npm start uses the real API.
 const staticPreview = location.protocol === 'file:' || /^(5500|5501|5502|5503)$/.test(location.port);
 const storageKey = 'ssw555-sprint1-preview';
+function createPreviewId() {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  // HTTP network previews may lack randomUUID; getRandomValues works there too.
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)),
+    byte => byte.toString(16).padStart(2, '0')).join('');
+}
 function previewApi(path = '', options = {}) {
   const items = JSON.parse(localStorage.getItem(storageKey) || '[]');
   const id = path.startsWith('/') ? decodeURIComponent(path.slice(1)) : null;
@@ -24,7 +30,7 @@ function previewApi(path = '', options = {}) {
   let result;
   if (method === 'GET') return items;
   if (method === 'POST') {
-    result = { id: crypto.randomUUID(), ...data, completed: false, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+    result = { id: createPreviewId(), ...data, completed: false, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
     items.unshift(result);
   } else {
     const index = items.findIndex(a => a.id === id);

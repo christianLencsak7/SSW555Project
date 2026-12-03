@@ -78,6 +78,8 @@ Assignments contain `id`, `title`, `dueDate` (`YYYY-MM-DD`), `course`, `descript
 
 Open `public/index.html` with Live Server on ports 5500–5503, or open the file directly. This mode uses browser localStorage under the preserved `ssw555-sprint1-preview` key. Preview data is separate from Node's JSON data and is not transferred between modes. Use `npm start` for the final backend/persistence demonstration.
 
+If an older checkout reports `crypto.randomUUID is not a function` when creating an assignment, update the checkout and hard-refresh (Ctrl+F5). The preview now falls back to `crypto.getRandomValues` when `randomUUID` is unavailable, such as on an HTTP network address. To use the full backend instead, start Node from the project folder with `npm start` and open http://localhost:3000; opening `index.html` with Live Server does not start Node.
+
 ## Automated testing and TDD
 
 Run `npm test` (or `npm.cmd test` in PowerShell). Tests use temporary storage and do not touch your saved assignments. Node's test runner and persistence tests spawn child processes, so the environment must allow process creation.
@@ -86,6 +88,8 @@ Run `npm test` (or `npm.cmd test` in PowerShell). Tests use temporary storage an
 - `tests/persistence.test.js`: independent server restarts, legacy priority data, saved updates/deletions, invalid storage, and failed writes that preserve the prior state. Expected “Could not save assignments” messages come from intentional failure cases.
 - `tests/view.test.js`: grouping, sorting, search, overdue logic, upcoming/reminder boundaries, exclusions, leap days, year transitions, timezone/DST handling, and empty/partial/full completion.
 - `tests/dashboard.test.js`: runs the actual browser scripts with a small dependency-free DOM adapter (`tests/helpers/browser.js`), exercising create, edit, complete, undo, delete, search, rendering, empty states, and progress values. These are UI integration tests, not a replacement for real-browser layout and accessibility checks.
+
+The current suite has **59 tests**, including a regression test for preview creation and completion when the browser does not expose `crypto.randomUUID`.
 
 Sprint 4 followed a failing-test → implementation → passing-test cycle for each story:
 
@@ -147,4 +151,4 @@ Prepare these assignments through the UI, leaving all incomplete initially. Use 
 8. **Sprint 4 — Reminders (45 seconds).** Show four reminders: Sprint report “Due today,” Web lab “Due tomorrow,” Testing worksheet “Due in 2 days,” and Team retrospective “Due in 3 days.” Explain that D+4 is upcoming but outside the reminder window. Edit Team retrospective to D+4 to remove its reminder, then restore D+3.
 9. **Sprint 4 — Progress and live updates (1 minute).** Complete Sprint report and Web lab: counts become total 8, to-do 6, completed 2, and progress becomes **25%**. Upcoming count becomes 4 and reminder count becomes 2. Search for just Sprint report and show the main list narrowing while overall progress stays 25%. Clear search; uncheck Web lab and show completion becomes **13%** (1/8 rounded), then use Undo to return to 25%.
 10. **Empty states and responsiveness (45 seconds).** Mark the remaining assignments complete: show 100% and both deadline empty states. Narrow the window to show stacked cards and wrapping text. If you started recording from an empty demo dataset, refer back to its 0% state; otherwise use a separate empty demo file to demonstrate zero assignments without deleting your saved data.
-11. **Testing and close (30 seconds).** Show `npm test` with all **58 tests passing**. Mention API/persistence regression coverage and calendar-boundary tests. State that US11, US14, and US15 have separate commits and that issue closure awaits manual acceptance.
+11. **Testing and close (30 seconds).** Show `npm test` with all **59 tests passing**. Mention API/persistence regression coverage and calendar-boundary tests. State that US11, US14, and US15 have separate commits and that issue closure awaits manual acceptance.
