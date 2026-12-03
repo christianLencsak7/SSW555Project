@@ -2,6 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { sortAssignments, groupAssignments, getPriority, isOverdue, searchAssignments } = require('../public/js/assignment-view');
+const view = require('../public/js/assignment-view');
 const items = [
   { id: '1', title: 'Later', course: 'SSW 555', dueDate: '2027-01-01' },
   { id: '2', title: 'Earlier', course: ' ssw   555 ', dueDate: '2026-12-31' },
@@ -204,4 +205,61 @@ test('search results can be grouped by course', () => {
         groups.map(group => group.course),
         ['Calculus', 'Computer Science']
     );
+});
+
+// US11: Today through seven calendar days ahead, inclusive.
+const deadline = (id, dueDate, completed = false) => ({
+  id, title: id, dueDate, completed, course: 'SSW 555', priority: 'High'
+});
+
+test('upcoming deadlines include today and day seven, exclude overdue, day eight, and completed', () => {
+  const assignments = [
+    deadline('last', '2027-01-04'), deadline('overdue', '2026-12-27'),
+    deadline('outside', '2027-01-05'), deadline('today', '2026-12-28'),
+    deadline('done', '2026-12-29', true), deadline('next', '2026-12-29')
+  ];
+  const before = JSON.stringify(assignments);
+  assert.deepEqual(view.getUpcomingAssignments(assignments, '2026-12-28').map(a => a.id),
+    ['today', 'next', 'last']);
+  assert.equal(JSON.stringify(assignments), before);
+});
+
+test('upcoming deadlines handle empty and entirely excluded lists', () => {
+  assert.deepEqual(view.getUpcomingAssignments([], '2026-12-28'), []);
+  assert.deepEqual(view.getUpcomingAssignments([
+    deadline('past', '2026-12-27'), deadline('done', '2026-12-28', true)
+  ], '2026-12-28'), []);
+});
+
+test('upcoming deadlines cross leap days and month boundaries', () => {
+  assert.deepEqual(view.getUpcomingAssignments([
+    deadline('outside', '2028-03-07'), deadline('edge', '2028-03-06'),
+    deadline('leap', '2028-02-29')
+  ], '2028-02-28').map(a => a.id), ['leap', 'edge']);
+});
+
+test('upcoming deadlines use deterministic title/id ordering for equal dates', () => {
+  const assignments = [deadline('b', '2026-12-28'), deadline('a', '2026-12-28')];
+  assert.deepEqual(view.getUpcomingAssignments(assignments, '2026-12-28').map(a => a.id), ['a', 'b']);
+});
+
+test('local date and deadline windows respect timezones and daylight saving changes', () => {
+  const { execFileSync } = require('node:child_process');
+  const modulePath = require.resolve('../public/js/assignment-view');
+  for (const [tz, expected] of [['America/New_York', '2026-12-31'], ['Asia/Tokyo', '2027-01-01']]) {
+    const output = execFileSync(process.execPath, ['-e', `
+      const assert = require('node:assert/strict');
+      const view = require(${JSON.stringify(modulePath)});
+      assert.equal(view.localDate(new Date('2027-01-01T02:00:00Z')), '${expected}');
+      for (const [today, edge, outside] of [
+        ['2026-03-07', '2026-03-14', '2026-03-15'],
+        ['2026-10-31', '2026-11-07', '2026-11-08']
+      ]) {
+        const items = [edge, outside].map(dueDate => ({ id: dueDate, title: dueDate, dueDate }));
+        assert.deepEqual(view.getUpcomingAssignments(items, today).map(a => a.dueDate), [edge]);
+      }
+      console.log('ok');
+    `], { env: { ...process.env, TZ: tz }, encoding: 'utf8' });
+    assert.equal(output.trim(), 'ok');
+  }
 });

@@ -62,9 +62,28 @@ function toast(message, undo) {
   if (undo) { const b = element('button', '', 'Undo'); b.type = 'button'; b.addEventListener('click', () => { t.hidden = true; undo(); }); t.append(b); }
   t.hidden = false; state.toastTimer = setTimeout(() => { t.hidden = true; }, 5500);
 }
+function deadlineRow(assignment) {
+  const row = element('li', 'deadline-row');
+  const details = element('div', 'deadline-details');
+  details.append(element('div', 'assignment-title', assignment.title),
+    element('div', 'assignment-course', assignment.course));
+  const due = element('time', 'date-cell', formattedDate(assignment.dueDate));
+  due.dateTime = assignment.dueDate;
+  const priority = AssignmentView.getPriority(assignment);
+  row.append(details, due, element('span', 'badge ' + priority, priority));
+  return row;
+}
+function renderUpcoming(items, today) {
+  const upcoming = AssignmentView.getUpcomingAssignments(items, today);
+  $('upcoming-list').replaceChildren(...upcoming.map(deadlineRow));
+  $('upcoming-empty').hidden = upcoming.length !== 0;
+  $('upcoming-count').textContent = upcoming.length;
+}
 function render() {
   const list = $('assignment-list'); list.replaceChildren();
   const items = state.assignments;
+  const today = AssignmentView.localDate();
+  renderUpcoming(items, today);
   const filteredItems = AssignmentView.searchAssignments(
     items,
     state.searchQuery);
@@ -103,7 +122,7 @@ function render() {
     const details = element('div');
     details.append(element('div', 'assignment-title', a.title), element('div', 'assignment-course', a.course));
     if (a.description) details.append(element('div', 'assignment-description', a.description));
-    const overdue = AssignmentView.isOverdue(a);
+    const overdue = AssignmentView.isOverdue(a, today);
     const due = element(
       'div',
       'date-cell' + (overdue ? ' overdue' : ''),

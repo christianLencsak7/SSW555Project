@@ -26,17 +26,27 @@
         ? assignment.priority
         : 'Medium';
 }
-function isOverdue(assignment, today) {
-  if (today === undefined) {
-    const now = new Date();
-
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-
-    today = `${year}-${month}-${day}`;
-  }
-
+function localDate(now = new Date()) {
+  const year = String(now.getFullYear()).padStart(4, '0');
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+function daysUntil(dueDate, today = localDate()) {
+  // Compare calendar dates on a UTC scale, not elapsed local hours (DST).
+  // Today is obtained locally; neither date is converted from local time to UTC.
+  return (Date.parse(dueDate + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 86400000;
+}
+function dueWithin(items, days, today) {
+  return sortAssignments(items.filter(assignment => {
+    const remaining = daysUntil(assignment.dueDate, today);
+    return !assignment.completed && remaining >= 0 && remaining <= days;
+  }));
+}
+function getUpcomingAssignments(items, today = localDate()) {
+  return dueWithin(items, 7, today);
+}
+function isOverdue(assignment, today = localDate()) {
   return !assignment.completed && assignment.dueDate < today;
 }
 function searchAssignments(items, query = '') {
@@ -52,7 +62,10 @@ const view = {
     groupAssignments,
     getPriority,
     isOverdue,
-    searchAssignments
+    searchAssignments,
+    localDate,
+    daysUntil,
+    getUpcomingAssignments
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = view;
   else root.AssignmentView = view;

@@ -116,6 +116,24 @@
 
                 </section>
 
+                <div class="deadline-dashboard">
+                    <section class="dashboard-card" aria-labelledby="upcoming-title">
+                        <div class="section-heading">
+                            <div>
+                                <div class="eyebrow">PLAN YOUR WEEK</div>
+                                <h2 id="upcoming-title">Upcoming deadlines
+                                    <span class="count-badge" id="upcoming-count">0</span>
+                                </h2>
+                            </div>
+                        </div>
+                        <p class="dashboard-caption">Today through seven days ahead. Closest deadlines first.</p>
+                        <div aria-live="polite">
+                            <ul id="upcoming-list" class="deadline-list" aria-label="Upcoming assignments"></ul>
+                            <p id="upcoming-empty" class="dashboard-empty" hidden>No upcoming deadlines. You're all caught up for the next seven days!</p>
+                        </div>
+                    </section>
+                </div>
+
                 <!-- Assignments Section -->
                 <section class="assignments-section"
                     aria-labelledby="assignments-title">
